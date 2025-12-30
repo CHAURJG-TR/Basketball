@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>🏀 限時投籃 1v1 對戰（修正版）</title>
+<style>
+body{margin:0;background:#020617;color:#fff;text-align:center;font-family:system-ui,"Noto Sans TC",sans-serif}
+.hidden{display:none}
+button{font-size:28px;padding:16px 28px;border-radius:16px;border:none;background:#f97316;color:#fff;margin:8px}
+h1{font-size:44px}
+.timer{font-size:36px;color:#fde047}
+.score{font-size:48px}
+#court{position:relative;width:260px;height:260px;margin:20px auto;border:6px solid #fff;border-radius:50%}
+#ball{position:absolute;width:80px;height:80px;border-radius:50%;background:#fb923c;bottom:10px;left:90px;cursor:pointer}
+.flash{animation:flash .2s}
+@keyframes flash{0%{background:#fff;color:#000}100%{background:#020617;color:#fff}}
+</style>
+</head>
+<body>
+
+<section id="setup">
+  <h1>🏀 限時投籃 1v1</h1>
+  <p style="font-size:26px">選擇對戰學生</p>
+  <select id="p1" style="font-size:24px"></select>
+  <select id="p2" style="font-size:24px"></select><br>
+  <button onclick="startGame()">開始</button>
+</section>
+
+<section id="game" class="hidden">
+  <h1 id="turn"></h1>
+  <div class="timer" id="time">20</div>
+  <div class="score" id="score">0</div>
+  <div id="court"><div id="ball" onclick="shoot()"></div></div>
+</section>
+
+<section id="result" class="hidden">
+  <h1>🎉 對戰結果</h1>
+  <div id="resultText" style="font-size:34px"></div>
+  <button onclick="saveBoard()">存入排行榜</button>
+  <button onclick="location.reload()">回首頁</button>
+</section>
+
+<section id="board" class="hidden">
+  <h1>📊 班級排行榜</h1>
+  <ol id="list" style="font-size:32px"></ol>
+  <button onclick="location.reload()">完成</button>
+</section>
+
+<audio id="swish">
+  <source src="https://actions.google.com/sounds/v1/sports/basketball_swish.ogg" type="audio/ogg">
+</audio>
+
+<script>
+const students=["吳哲賢","李政穎","陳竑諶","柯羿辰","謝承叡","王裕睿","陳秉謙","軒轅承孺","林楷倫"]
+const p1=document.getElementById('p1')
+const p2=document.getElementById('p2')
+students.forEach(n=>{p1.add(new Option(n,n));p2.add(new Option(n,n))})
+
+let players=[],scores={},turn=0,time=20,timer
+
+function startGame(){
+  if(p1.value===p2.value){alert('請選不同學生');return}
+  players=[p1.value,p2.value]
+  scores[players[0]]=0;scores[players[1]]=0
+  setup.classList.add('hidden');game.classList.remove('hidden')
+  turn=0;nextTurn()
+}
+
+function nextTurn(){
+  document.getElementById('turn').innerText=`${players[turn]} 投籃`
+  document.getElementById('score').innerText=scores[players[turn]]
+  time=20;timeEl.innerText=time
+  timer=setInterval(()=>{
+    time--;timeEl.innerText=time
+    if(time<=0){clearInterval(timer);turn++;turn<2?nextTurn():endGame()}
+  },1000)
+}
+
+const timeEl=document.getElementById('time')
+
+function shoot(){
+  scores[players[turn]]++
+  document.getElementById('score').innerText=scores[players[turn]]
+  document.body.classList.add('flash')
+  document.getElementById('swish').play()
+  setTimeout(()=>document.body.classList.remove('flash'),150)
+}
+
+function endGame(){
+  game.classList.add('hidden');result.classList.remove('hidden')
+  resultText.innerText=`${players[0]}：${scores[players[0]]} 分  vs  ${players[1]}：${scores[players[1]]} 分`
+}
+
+function saveBoard(){
+  const board=JSON.parse(localStorage.getItem('classBoard')||'{}')
+  players.forEach(p=>board[p]=Math.max(board[p]||0,scores[p]))
+  localStorage.setItem('classBoard',JSON.stringify(board))
+  showBoard()
+}
+
+function showBoard(){
+  result.classList.add('hidden');board.classList.remove('hidden')
+  list.innerHTML=''
+  const boardData=JSON.parse(localStorage.getItem('classBoard')||'{}')
+  Object.entries(boardData).sort((a,b)=>b[1]-a[1]).forEach(([n,s])=>{
+    const li=document.createElement('li');li.textContent=`${n} - ${s}`;list.appendChild(li)
+  })
+}
+</script>
+</body>
+</html>
